@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Konjunktur-Dashboard (Prototyp)</title>
+<meta name="claude:search" content="Prototyp eines Konjunktur-Dashboards mit Beispieldaten für Deutschland und die Eurozone. Man wählt Region und Indikator und sieht Verlauf, Definition und Quelle. Wirtschaftsindikatoren, Makro-Übersicht.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#eef2f4;--card:#fff;--ink:#132a3a;--mut:#53687a;--line:#cdd8df;--acc:#0b6e8a;--warn:#fff1c2}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c26;--card:#172936;--ink:#e6eef3;--mut:#9fb4c3;--line:#2d4556;--acc:#5cc6e0;--warn:#4a3d12}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c26;--card:#172936;--ink:#e6eef3;--mut:#9fb4c3;--line:#2d4556;--acc:#5cc6e0;--warn:#4a3d12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}h1{font-size:1.6rem;margin:0}h2{font-size:1.15rem;margin:0}
+.note{background:var(--warn);padding:8px 12px;margin:12px 0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+button:focus-visible{outline:3px solid var(--acc)}
+.reg button{padding:6px 16px}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin:12px 0}
+#tiles button{text-align:left;padding:10px}
+.v{display:block;font-size:1.7rem;font-weight:650;font-variant-numeric:tabular-nums}
+small{color:var(--mut);display:block}
+section{background:var(--card);border:1px solid var(--line);padding:14px}
+svg{width:100%;height:auto;display:block}text{fill:var(--mut);font-size:11px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0 0}dt{color:var(--mut)}dd{margin:0}
+</style></head><body><main>
+<h1>Konjunktur-Dashboard</h1>
+<p class="note">Prototyp mit frei erfundenen Beispieldaten. Nicht für Analysen oder Entscheidungen verwenden.</p>
+<div class="reg"><button data-r="de">Deutschland</button> <button data-r="ez">Eurozone</button></div>
+<div id="tiles"></div>
+<section>
+<h2 id="t"></h2><small id="u"></small>
+<svg id="c" viewBox="0 0 360 220" role="img"></svg>
+<p id="read" aria-live="polite"></p>
+<dl id="meta"></dl>
+</section>
+</main>
+<script>
+// [Name, Einheit, Quelle, Art, Start, Ende, Schwankung, Definition]
+const q='q',m='m';
+const common={
+bip:['BIP, real','% zum Vorquartal','',q,-0.2,0.3,0.15,'Preis-, saison- und kalenderbereinigt.'],
+ip:['Industrieproduktion','% zum Vormonat','',m,-0.4,0.3,1.1,'Real, saison- und kalenderbereinigt. Monatswerte schwanken stark.']};
+const D={
+de:[
+[...common.bip],
+['ifo-Geschäftsklima','Index, 2015 = 100','ifo Institut',m,85.5,89,0.7,'Saisonbereinigte Unternehmensbefragung; Frühindikator.'],
+['Auftragseingang Industrie','% zum Vormonat','Destatis',m,-0.5,0.8,2,'Real, saison- und kalenderbereinigt. Großaufträge verzerren.'],
+[...common.ip],
+['Inflation (VPI)','% zum Vorjahresmonat','Destatis',m,2.2,2.4,0.15,'Verbraucherpreisindex, Originalwerte.'],
+['Arbeitslosenquote','%, saisonbereinigt','Bundesagentur für Arbeit',m,6.0,6.3,0.04,'Nationale Definition; nicht mit der Eurostat-Quote vergleichbar.'],
+['EZB-Einlagezins','% p. a., Monatsende','EZB',m,3,2.25,0,'Zinssatz der Einlagefazilität.'],
+['Bundesrendite 10 Jahre','% p. a.','Deutsche Bundesbank',m,2.3,2.8,0.1,'Monatsdurchschnitt.']],
+ez:[
+[...common.bip],
+['Economic Sentiment (ESI)','Index, langjähriger Mittelwert = 100','Europäische Kommission',m,95,98,0.8,'Stimmung von Unternehmen und Verbrauchern.'],
+['Einzelhandelsumsatz','% zum Vormonat','Eurostat',m,0.1,0.2,0.6,'Volumen, saison- und kalenderbereinigt.'],
+[...common.ip],
+['Inflation (HVPI)','% zum Vorjahresmonat','Eurostat',m,2.3,2.1,0.12,'Harmonisierter Verbraucherpreisindex.'],
+['Arbeitslosenquote','%, saisonbereinigt','Eurostat',m,6.4,6.3,0.04,'ILO-Konzept.'],
+['EZB-Einlagezins','% p. a., Monatsende','EZB',m,3,2.25,0,'Zinssatz der Einlagefazilität.'],
+['AAA-Rendite 10 Jahre','% p. a.','EZB',m,2.4,2.9,0.1,'Zinsstrukturkurve für Staatsanleihen mit AAA-Rating.']]};
+D.de[0][2]=D.de[3][2]='Destatis';D.ez[0][2]=D.ez[3][2]='Eurostat';
+const M=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+let reg='de',sel=0;
+function series(d,i){
+ const isQ=d[3]==q,n=isQ?8:24;
+ // letzter Berichtsmonat je Indikator (0 = Jan 2025)
+ const last=[0,22,21,21,22,22,22,22][i];
+ return [...Array(n)].map((_,k)=>{
+  let v=d[4]+(d[5]-d[4])*k/(n-1)+(k==n-1?0:Math.sin(k*2.3+i)*d[6]);
+  if(i==6)v=Math.round(v*4)/4;
+  const x=last-n+1+k;
+  return{v:+v.toFixed(i==6?2:1),p:isQ?`Q${(k+3)%4+1} ${k<1?2024:k<5?2025:2026}`:`${M[(x+24)%12]} ${x<0?2024:x<12?2025:2026}`};
+ });
+}
+const f=(v,i)=>v.toLocaleString('de-DE',{minimumFractionDigits:i==6?2:1,maximumFractionDigits:i==6?2:1});
+const isIdx=i=>i==1, isBar=(d,i)=>i==0||i==3||(i==2);
+function delta(s,i){const x=+(s.at(-1).v-s.at(-2).v).toFixed(2);return(x>0?'▲ +':x<0?'▼ ':'● ')+f(x,i)+(isIdx(i)?' Punkte':' PP')}
+function spark(s){const v=s.map(a=>a.v),a=Math.min(...v),b=Math.max(...v);return `<svg viewBox="0 0 100 24" aria-hidden="true"><polyline fill="none" style="stroke:var(--acc)" stroke-width="1.5" points="${v.map((y,k)=>k*100/(v.length-1)+','+(22-(y-a)/(b-a||1)*20)).join(' ')}"/></svg>`}
+function draw(){
+ document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==reg));
+ tiles.innerHTML=D[reg].map((d,i)=>{const s=series(d,i);return `<button data-i="${i}" aria-pressed="${i==sel}">${d[0]}<span class="v">${f(s.at(-1).v,i)}</span><small>${d[1]}<br>${s.at(-1).p}: ${delta(s,i)}</small>${spark(s)}</button>`}).join('');
+ const d=D[reg][sel],s=series(d,sel),v=s.map(a=>a.v),bar=isBar(d,sel);
+ let lo=Math.min(...v),hi=Math.max(...v);
+ if(bar){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+ const pad=(hi-lo)*.1||.5;lo-=bar&&lo==0?0:pad;hi+=pad;
+ const Y=y=>190-(y-lo)/(hi-lo)*180,w=316/s.length,X=k=>40+w*(k+.5);
+ let h=[0,1,2,3].map(j=>{const y=lo+(hi-lo)*j/3;return `<line x1="40" x2="356" y1="${Y(y)}" y2="${Y(y)}" style="stroke:var(--line)"/><text x="34" y="${Y(y)+4}" text-anchor="end">${f(y,sel)}</text>`}).join('');
+ if(bar)h+=s.map((a,k)=>`<rect x="${X(k)-w*.35}" width="${w*.7}" y="${Math.min(Y(a.v),Y(0))}" height="${Math.abs(Y(a.v)-Y(0))}" style="fill:var(--acc)"/>`).join('')+`<line x1="40" x2="356" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--ink)"/>`;
+ else h+=`<polyline fill="none" stroke-width="2.5" style="stroke:var(--acc)" points="${s.map((a,k)=>X(k)+','+Y(a.v)).join(' ')}"/>`;
+ h+=`<text x="40" y="212">${s[0].p}</text><text x="356" y="212" text-anchor="end">${s.at(-1).p}</text>`;
+ h+=s.map((a,k)=>`<rect data-k="${k}" x="${40+w*k}" y="0" width="${w}" height="195" fill="transparent"/>`).join('');
+ c.innerHTML=h;c.setAttribute('aria-label',d[0]+' im Zeitverlauf');
+ t.textContent=d[0];u.textContent=d[1]+(bar?'':' (Achse beginnt nicht bei null)');
+ const show=a=>read.textContent=`${a.p}: ${f(a.v,sel)}`;show(s.at(-1));
+ c.onpointerover=c.onclick=e=>{const k=e.target.dataset.k;if(k!=null)show(s[k])};
+ meta.innerHTML=[['Definition',d[7]],['Quelle (geplant)',d[2]],['Berichtszeitraum',s.at(-1).p],['Datenstatus','Beispielwert']].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)reg=b.dataset.r;else sel=+b.dataset.i;draw()});
+draw();
+</script></body></html>
