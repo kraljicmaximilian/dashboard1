@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Konjunktur-Dashboard Deutschland</title>
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#132a3a;--mut:#53687a;--line:#cdd8df;--acc:#0b6e8a;--warn:#fff1c2;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c26;--card:#172936;--ink:#e6eef3;--mut:#9fb4c3;--line:#2d4556;--acc:#5cc6e0;--warn:#4a3d12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px}h1{font-size:1.6rem;margin:0}h2{font-size:1.15rem;margin:0}
+.note{background:var(--warn);padding:8px 12px;margin:12px 0}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;padding:10px}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+button:focus-visible{outline:3px solid var(--acc)}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin:12px 0}
+.v{display:block;font-size:1.7rem;font-weight:650;font-variant-numeric:tabular-nums}
+small{color:var(--mut);display:block}
+section{background:var(--card);border:1px solid var(--line);padding:14px;margin-bottom:12px}
+svg{width:100%;height:auto;display:block}text{fill:var(--mut);font-size:11px}text.l{fill:var(--ink);font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:10px 0 0}dt{color:var(--mut)}dd{margin:0}
+ul{margin:6px 0 0;padding-left:20px}
+</style></head><body><main>
+<h1>Konjunktur-Dashboard Deutschland</h1>
+<small>Datenstand: 23.12.2026 · Echte Werte, manuell recherchiert</small>
+<p class="note">Werte mit Hinweis „Sekundärquelle“ stammen aus Presse- oder Börsenmeldungen und sollten vor einer Weitergabe mit der Originalquelle abgeglichen werden. Vorläufige Werte können revidiert werden.</p>
+<div id="tiles"></div>
+<section>
+<h2 id="t"></h2><small id="u"></small>
+<svg id="c" viewBox="0 0 360 220" role="img"></svg>
+<dl id="meta"></dl>
+</section>
+<section><h2>Was hat sich geändert?</h2>
+<ul>
+<li>Die Inflation ging den zweiten Monat in Folge zurück (2,6 % im November nach 2,8 % im Oktober), Energie bleibt der wichtigste Preistreiber.</li>
+<li>Die EZB hat den Einlagesatz zum dritten Mal in diesem Jahr angehoben, auf 2,75 % ab dem 23. Dezember.</li>
+<li>Die Produktion sank im Oktober um 2,8 % zum Vormonat, vor allem wegen der Automobilindustrie.</li>
+<li>Das ifo-Geschäftsklima stieg im Dezember minimal auf 90,7 Punkte.</li>
+</ul></section>
+<script>
+const D=[
+{n:'BIP, real',u:'% zum Vorquartal, preis-, saison- und kalenderbereinigt',s:'Destatis',k:'bar',d:1,
+ def:'Dritte Veröffentlichung für Q3 2026 (25.11.2026, revidiert von zuvor +0,2 %). Q4 2025 stammt aus einer früheren Veröffentlichung und kann revidiert sein.',
+ p:[['Q4 25',0.2],['Q1 26',0.3],['Q2 26',0.3],['Q3 26',0.1]],st:'revidiert'},
+{n:'ifo-Geschäftsklima',u:'Index, saisonbereinigt',s:'ifo Institut (über Presseberichte)',k:'line',d:1,
+ def:'Monatliche Befragung von rund 9.000 Unternehmen. Achter Anstieg in Folge, höchster Stand seit Frühjahr 2023.',
+ p:[['Nov 26',90.6],['Dez 26',90.7]],st:'Sekundärquelle'},
+{n:'Auftragseingang Industrie',u:'% zum Vormonat, real, saison- und kalenderbereinigt',s:'Destatis (über Datenmonitor)',k:'bar',d:1,
+ def:'Oktober 2026: −3,1 % zum Vormonat, −0,8 % zum Vorjahr. Nur ein Wert vorhanden, Verlauf folgt.',
+ p:[['Okt 26',-3.1]],st:'Sekundärquelle'},
+{n:'Produktion Produzierendes Gewerbe',u:'% zum Vormonat, real, saison- und kalenderbereinigt',s:'Destatis',k:'bar',d:1,
+ def:'Oktober vorläufig. Die Industrieproduktion ohne Energie und Bau sank um 3,0 %. September wurde von +0,7 % auf +1,2 % revidiert. Monatswerte schwanken stark, im Dreimonatsvergleich −0,1 %.',
+ p:[['Sep 26',1.2],['Okt 26',-2.8]],st:'vorläufig'},
+{n:'Inflation (VPI)',u:'% zum Vorjahresmonat',s:'Destatis',k:'line',d:1,
+ def:'Verbraucherpreisindex. Kerninflation (ohne Nahrungsmittel und Energie) im November 2,2 %, Energie +9,6 %.',
+ p:[['Sep 26',3.3],['Okt 26',2.8],['Nov 26',2.6]],st:'endgültig'},
+{n:'Arbeitslosenquote',u:'%, saisonbereinigt',s:'Bundesagentur für Arbeit (über Presseberichte)',k:'line',d:1,
+ def:'Nationale Definition, nicht mit der Eurostat-Quote vergleichbar. Unbereinigt 6,2 % (2,936 Mio. Arbeitslose). Saisonbereinigt +9.000 zum Vormonat.',
+ p:[['Okt 26',6.4],['Nov 26',6.4]],st:'Sekundärquelle'},
+{n:'EZB-Einlagesatz',u:'% p. a.',s:'EZB / Bundesbank',k:'line',d:2,
+ def:'Erhöhungen im Juni, September und Dezember 2026, jeweils um 0,25 Prozentpunkte. Der aktuelle Satz gilt ab dem 23.12.2026.',
+ p:[['ab Jun',2.25],['ab Sep',2.5],['ab 23.12.',2.75]],st:'beschlossen'},
+{n:'Rendite Bundesanleihe 10 Jahre',u:'% p. a., Tageswert',s:'Börsenmeldung (aktiencheck.de)',k:'line',d:2,
+ def:'Marktrendite am 16.12. und 21.12.2026. Die amtliche Umlaufrendite der Bundesbank weicht ab (3,13 % am 15.12.).',
+ p:[['16.12.',3.09],['21.12.',3.18]],st:'Sekundärquelle'}];
+let sel=0;
+const f=(v,d)=>v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function draw(){
+ tiles.innerHTML=D.map((x,i)=>{const a=x.p.at(-1),b=x.p.at(-2);return `<button data-i="${i}" aria-pressed="${i==sel}">${x.n}<span class="v">${f(a[1],x.d)}</span><small>${a[0]}${b?' · davor '+f(b[1],x.d):''}<br>${x.st}</small></button>`}).join('');
+ const x=D[sel],v=x.p.map(a=>a[1]),bar=x.k=='bar';
+ t.textContent=x.n;u.textContent=x.u+(bar?'':' · Achse beginnt nicht bei null');
+ if(v.length<2){c.innerHTML='<text x="180" y="110" text-anchor="middle">Verlauf folgt: bisher nur ein Wert</text>'}
+ else{
+ let lo=Math.min(...v),hi=Math.max(...v);if(bar){lo=Math.min(lo,0);hi=Math.max(hi,0)}
+ const pad=(hi-lo)*.25||.5;if(!bar||lo<0)lo-=pad;hi+=pad;
+ const Y=y=>180-(y-lo)/(hi-lo)*150,w=300/v.length,X=k=>50+w*(k+.5);let h='';
+ if(bar){h+=x.p.map((a,k)=>`<rect x="${X(k)-w*.3}" width="${w*.6}" y="${Math.min(Y(a[1]),Y(0))}" height="${Math.abs(Y(a[1])-Y(0))}" style="fill:var(--acc)"/>`).join('')+`<line x1="40" x2="350" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--ink)"/>`}
+ else h+=`<polyline fill="none" stroke-width="2.5" style="stroke:var(--acc)" points="${x.p.map((a,k)=>X(k)+','+Y(a[1])).join(' ')}"/>`+x.p.map((a,k)=>`<circle cx="${X(k)}" cy="${Y(a[1])}" r="4" style="fill:var(--acc)"/>`).join('');
+ h+=x.p.map((a,k)=>`<text class="l" x="${X(k)}" y="${Y(a[1])+(bar&&a[1]<0?16:-8)}" text-anchor="middle">${f(a[1],x.d)}</text><text x="${X(k)}" y="205" text-anchor="middle">${a[0]}</text>`).join('');
+ c.innerHTML=h}
+ c.setAttribute('aria-label',x.n);
+ meta.innerHTML=[['Einordnung',x.def],['Quelle',x.s],['Berichtszeitraum',x.p.at(-1)[0]],['Datenstatus',x.st]].map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;draw()}});
+draw();
+</script></main></body></html>
